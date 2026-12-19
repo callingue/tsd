@@ -10,7 +10,7 @@ fn main() {
     let sockfd = match socket_with(
         AddressFamily::INET,
         SocketType::STREAM,
-        SocketFlags::CLOEXEC | SocketFlags::NONBLOCK,
+        SocketFlags::CLOEXEC,
         None,
     ) {
         Ok(fd) => fd,
@@ -33,9 +33,6 @@ fn main() {
         let mut buf = [0u8; BUFF_SIZE];
         let client_socket = match accept(&sockfd) {
             Ok(fd) => fd,
-            Err(rustix::io::Errno::AGAIN) => {
-                continue;
-            }
             Err(err) => {
                 eprintln!("accepting connection error: {err}");
                 return;
