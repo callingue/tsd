@@ -6,8 +6,6 @@ use std::{
 
 use rustix::net::{AddressFamily, SocketFlags, SocketType, accept, bind, listen, socket_with};
 
-const BUFF_SIZE: usize = 4096;
-
 fn main() {
     let sockfd = match socket_with(
         AddressFamily::INET,
@@ -38,7 +36,6 @@ fn main() {
     println!("listening on {}", bind_addr);
 
     loop {
-        let mut buf = [0u8; BUFF_SIZE];
         let client_socket = match accept(&sockfd) {
             Ok(fd) => fd,
             Err(Errno::INTR) => continue,
@@ -49,25 +46,32 @@ fn main() {
         };
         println!("someone's connected...");
 
-        loop {
-            let n = match read(&client_socket, &mut buf) {
-                Ok(0) => break,
-                Ok(n) => n,
-                Err(Errno::INTR) => continue,
-                Err(err) => {
-                    eprintln!("read error: {err}");
-                    break;
-                }
-            };
+        if let Err(err) = handle_client(&client_socket) {
+            eprintln!("client error: {err}");
+        }
+        drop(client_socket);
+    }
+}
 
-            if let Err(err) = io::stdout().write_all(&buf[..n]) {
-                eprintln!("error while trying to write bytes from buffer to stdout: {err}");
-                return;
-            }
-            if let Err(err) = io::stdout().flush() {
-                eprintln!("error while trying to flush stdout: {err}");
-                return;
-            }
+fn handle_client(client_socket: &rustix::fd::OwnedFd) -> io::Result<()> {
+    const BUFF_SIZE: usize = 4096;
+    let mut buf = [0u8; BUFF_SIZE];
+    let mut stdout = io::stdout().lock();
+
+    loop {
+        let n = match read(client_socket, &mut buf) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(Errno::INTR) => continue,
+            Err(err) => return Err(err.into()),
+        };
+
+        match stdout.write_all(&buf[..n]) {
+            Ok(()) => {}
+            Err(err) if err.kind() == io::ErrorKind::BrokenPipe => break,
+            Err(err) => return Err(err),
         }
     }
+
+    Ok(())
 }
