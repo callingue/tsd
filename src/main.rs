@@ -1,4 +1,7 @@
-use rustix::io::{Errno, read};
+use rustix::{
+    io::{Errno, read},
+    net::sockopt,
+};
 use std::{
     io::{self, Write},
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -16,6 +19,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         SocketFlags::CLOEXEC,
         None,
     )?;
+
+    sockopt::set_socket_reuseaddr(&sockfd, true)?;
 
     let bind_ip = Ipv4Addr::LOCALHOST;
     let bind_port = PORT;
