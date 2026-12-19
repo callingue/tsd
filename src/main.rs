@@ -1,10 +1,14 @@
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use rustix::io::read;
+use std::{
+    io::{self, Write},
+    net::{IpAddr, Ipv4Addr, SocketAddr},
+};
 
-use rustix::net::{AddressFamily, SocketFlags, SocketType, bind, listen, socket_with};
+use rustix::net::{AddressFamily, SocketFlags, SocketType, accept, bind, listen, socket_with};
 
 fn main() {
     let sockfd = match socket_with(
-        AddressFamily::UNIX,
+        AddressFamily::INET,
         SocketType::STREAM,
         SocketFlags::CLOEXEC | SocketFlags::NONBLOCK,
         None,
@@ -23,4 +27,35 @@ fn main() {
     bind(&sockfd, &bind_addr);
     listen(&sockfd, 128);
     println!("listening on {}", bind_addr);
+
+    loop {
+        const BUFF_SIZE: usize = 4096;
+        let mut buf = [0u8; BUFF_SIZE];
+        let client_socket = match accept(&sockfd) {
+            Ok(fd) => fd,
+            Err(rustix::io::Errno::AGAIN) => {
+                continue;
+            }
+            Err(err) => {
+                eprintln!("accepting connection error: {err}");
+                return;
+            }
+        };
+        println!("someone's connected...");
+
+        loop {
+            let n = match read(&client_socket, &mut buf) {
+                Ok(output) => output,
+                Err(err) => {
+                    eprintln!("read from buffer error: {err}");
+                    return;
+                }
+            };
+            if n == 0 {
+                break;
+            }
+            io::stdout().write_all(&buf[..n]);
+            io::stdout().flush();
+        }
+    }
 }
