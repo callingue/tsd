@@ -51,8 +51,15 @@ fn main() {
             if n == 0 {
                 break;
             }
-            io::stdout().write_all(&buf[..n]);
-            io::stdout().flush();
+
+            if let Err(err) = io::stdout().write_all(&buf[..n]) {
+                eprintln!("error while trying to write bytes from buffer to stdout: {err}");
+                return;
+            }
+            if let Err(err) = io::stdout().flush() {
+                eprintln!("error while trying to flush stdout: {err}");
+                return;
+            }
         }
     }
 }
