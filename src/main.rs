@@ -45,7 +45,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Err(err) = handle_client(&client_socket) {
             eprintln!("client error: {err}");
         }
-        drop(client_socket);
     }
 }
 
