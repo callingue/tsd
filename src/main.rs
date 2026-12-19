@@ -4,7 +4,7 @@ use rustix::{
 };
 use std::{
     io::{self, Write},
-    net::{IpAddr, Ipv4Addr, SocketAddr},
+    net::Ipv4Addr,
 };
 
 use rustix::net::{AddressFamily, SocketFlags, SocketType, accept, bind, listen, socket_with};
@@ -24,8 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let bind_ip = Ipv4Addr::LOCALHOST;
     let bind_port = PORT;
-    let bind_addr = SocketAddr::new(IpAddr::V4(bind_ip), bind_port);
-
+    let bind_addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, PORT);
     bind(&sockfd, &bind_addr)?;
     listen(&sockfd, BACKLOG)?;
 
