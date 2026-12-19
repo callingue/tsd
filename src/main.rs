@@ -24,8 +24,15 @@ fn main() {
     let bind_port = 8080;
     let bind_addr = SocketAddr::new(IpAddr::V4(bind_ip), bind_port);
 
-    bind(&sockfd, &bind_addr);
-    listen(&sockfd, 128);
+    if let Err(err) = bind(&sockfd, &bind_addr) {
+        eprintln!("bind error: {err}");
+        return;
+    }
+    if let Err(err) = listen(&sockfd, 128) {
+        eprintln!("listen error: {err}");
+        return;
+    }
+
     println!("listening on {}", bind_addr);
 
     loop {
