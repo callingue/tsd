@@ -6,6 +6,9 @@ use std::{
 
 use rustix::net::{AddressFamily, SocketFlags, SocketType, accept, bind, listen, socket_with};
 
+const PORT: u16 = 8080;
+const BACKLOG: i32 = 128;
+
 fn main() {
     let sockfd = match socket_with(
         AddressFamily::INET,
@@ -21,14 +24,14 @@ fn main() {
     };
 
     let bind_ip = Ipv4Addr::LOCALHOST;
-    let bind_port = 8080;
+    let bind_port = PORT;
     let bind_addr = SocketAddr::new(IpAddr::V4(bind_ip), bind_port);
 
     if let Err(err) = bind(&sockfd, &bind_addr) {
         eprintln!("bind error: {err}");
         return;
     }
-    if let Err(err) = listen(&sockfd, 128) {
+    if let Err(err) = listen(&sockfd, BACKLOG) {
         eprintln!("listen error: {err}");
         return;
     }
