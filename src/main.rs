@@ -1,4 +1,4 @@
-use rustix::io::read;
+use rustix::io::{Errno, read};
 use std::{
     io::{self, Write},
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -40,24 +40,24 @@ fn main() {
         let mut buf = [0u8; BUFF_SIZE];
         let client_socket = match accept(&sockfd) {
             Ok(fd) => fd,
+            Err(Errno::INTR) => continue,
             Err(err) => {
                 eprintln!("accepting connection error: {err}");
-                return;
+                continue;
             }
         };
         println!("someone's connected...");
 
         loop {
             let n = match read(&client_socket, &mut buf) {
-                Ok(output) => output,
+                Ok(0) => break,
+                Ok(n) => n,
+                Err(Errno::INTR) => continue,
                 Err(err) => {
-                    eprintln!("read from buffer error: {err}");
-                    return;
+                    eprintln!("read error: {err}");
+                    break;
                 }
             };
-            if n == 0 {
-                break;
-            }
 
             if let Err(err) = io::stdout().write_all(&buf[..n]) {
                 eprintln!("error while trying to write bytes from buffer to stdout: {err}");
