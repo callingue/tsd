@@ -4,5 +4,4 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rustix = { version = "1.1.6", features = ["net", "event"] }
-tokio = { version = "1.54.2", features = ["full"] }
+rustix = { version = "1.1.6", features = ["net"] }
