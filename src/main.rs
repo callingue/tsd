@@ -1,3 +1,4 @@
+use libc::sigaction;
 use rustix::{
     io::{Errno, read},
     net::sockopt,
@@ -12,7 +13,24 @@ use rustix::net::{AddressFamily, SocketFlags, SocketType, accept, bind, listen, 
 const PORT: u16 = 8080;
 const BACKLOG: i32 = 128;
 
+fn ignore_sigpipe() -> io::Result<()> {
+    unsafe {
+        let mut sa: sigaction = std::mem::zeroed();
+        sa.sa_sigaction = libc::SIG_IGN;
+        libc::sigemptyset(&mut sa.sa_mask);
+        sa.sa_flags = 0;
+
+        if libc::sigaction(libc::SIGPIPE, &sa, std::ptr::null_mut()) != 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    ignore_sigpipe()?;
+
     let sockfd = socket_with(
         AddressFamily::INET,
         SocketType::STREAM,
